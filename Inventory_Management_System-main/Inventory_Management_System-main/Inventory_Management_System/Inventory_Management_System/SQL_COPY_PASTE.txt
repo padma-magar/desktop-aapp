@@ -1,0 +1,215 @@
+================================================================================
+SUPABASE SQL - COPY AND PASTE READY
+================================================================================
+
+Instructions:
+1. Go to https://app.supabase.com
+2. Select your project
+3. Click "SQL Editor" in the left sidebar
+4. Click "+ New Query"
+5. Copy and paste EVERYTHING BELOW
+6. Click "RUN" button
+7. Wait for success message
+
+================================================================================
+COMPLETE SQL SCRIPT (COPY ALL BELOW)
+================================================================================
+
+-- Step 1: Create Users table
+CREATE TABLE IF NOT EXISTS public.Users (
+  id BIGSERIAL PRIMARY KEY,
+  login_user VARCHAR(50) UNIQUE NOT NULL,
+  password_user VARCHAR(255) NOT NULL,
+  permission BOOLEAN DEFAULT false,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('UTC'::text, NOW())
+);
+
+-- Step 2: Create Inventory table
+CREATE TABLE IF NOT EXISTS public.Inventory (
+  id BIGSERIAL PRIMARY KEY,
+  type_of VARCHAR(100) NOT NULL,
+  count_of INTEGER NOT NULL,
+  supplier VARCHAR(100) NOT NULL,
+  price INTEGER NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('UTC'::text, NOW())
+);
+
+-- Step 3: Create indexes for faster queries
+CREATE INDEX IF NOT EXISTS idx_users_login ON public.Users(login_user);
+CREATE INDEX IF NOT EXISTS idx_inventory_type ON public.Inventory(type_of);
+
+-- Step 4: Enable Row Level Security
+ALTER TABLE public.Users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.Inventory ENABLE ROW LEVEL SECURITY;
+
+-- Step 5: Drop existing policies (if any)
+DROP POLICY IF EXISTS "Enable read access for all users" ON public.Users;
+DROP POLICY IF EXISTS "Enable insert for all users" ON public.Users;
+DROP POLICY IF EXISTS "Enable update for all users" ON public.Users;
+DROP POLICY IF EXISTS "Enable delete for all users" ON public.Users;
+
+DROP POLICY IF EXISTS "Enable read access for all users" ON public.Inventory;
+DROP POLICY IF EXISTS "Enable insert for all users" ON public.Inventory;
+DROP POLICY IF EXISTS "Enable update for all users" ON public.Inventory;
+DROP POLICY IF EXISTS "Enable delete for all users" ON public.Inventory;
+
+-- Step 6: Create RLS Policies for Users table
+CREATE POLICY "Enable read access for all users" ON public.Users
+  FOR SELECT USING (true);
+
+CREATE POLICY "Enable insert for all users" ON public.Users
+  FOR INSERT WITH CHECK (true);
+
+CREATE POLICY "Enable update for all users" ON public.Users
+  FOR UPDATE USING (true) WITH CHECK (true);
+
+CREATE POLICY "Enable delete for all users" ON public.Users
+  FOR DELETE USING (true);
+
+-- Step 7: Create RLS Policies for Inventory table
+CREATE POLICY "Enable read access for all users" ON public.Inventory
+  FOR SELECT USING (true);
+
+CREATE POLICY "Enable insert for all users" ON public.Inventory
+  FOR INSERT WITH CHECK (true);
+
+CREATE POLICY "Enable update for all users" ON public.Inventory
+  FOR UPDATE USING (true) WITH CHECK (true);
+
+CREATE POLICY "Enable delete for all users" ON public.Inventory
+  FOR DELETE USING (true);
+
+-- Step 8: Grant permissions to anonymous role
+GRANT USAGE ON SCHEMA public TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.Users TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.Inventory TO anon;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon;
+
+-- Step 9: Insert default admin user
+DELETE FROM public.Users WHERE login_user = 'admin';
+INSERT INTO public.Users (login_user, password_user, permission, created_at)
+VALUES ('admin', '0192023A7BFD334F03F55F72AA00BA7E', true, NOW());
+
+-- Step 10: Insert sample inventory data
+DELETE FROM public.Inventory;
+INSERT INTO public.Inventory (type_of, count_of, supplier, price, created_at)
+VALUES 
+  ('Laptop', 5, 'TechSupply Co', 50000, NOW()),
+  ('Mouse', 25, 'PeripheralStore', 500, NOW()),
+  ('Keyboard', 15, 'ElectroMart', 1500, NOW()),
+  ('Monitor', 8, 'DisplayPro', 15000, NOW()),
+  ('USB Cable', 100, 'CableMart', 100, NOW());
+
+================================================================================
+VERIFICATION QUERIES (Run AFTER the above SQL)
+================================================================================
+
+-- Verify Users table was created and populated
+SELECT * FROM public.Users;
+
+-- Verify Inventory table was created and populated
+SELECT * FROM public.Inventory;
+
+-- Count users
+SELECT COUNT(*) as total_users FROM public.Users;
+
+-- Count inventory items
+SELECT COUNT(*) as total_items FROM public.Inventory;
+
+-- Check admin user specifically
+SELECT * FROM public.Users WHERE login_user = 'admin';
+
+================================================================================
+EXPECTED RESULTS
+================================================================================
+
+After running the SQL:
+
+Users table should show:
+- 1 user row
+- login_user: admin
+- permission: true (or 1)
+
+Inventory table should show:
+- 5 item rows
+- Laptop, Mouse, Keyboard, Monitor, USB Cable
+
+If you don't see these, something went wrong.
+Try running just the verification queries to see what exists.
+
+================================================================================
+TROUBLESHOOTING SQL
+================================================================================
+
+If tables already exist and you want to reset:
+
+-- Clear all data
+DELETE FROM public.Inventory;
+DELETE FROM public.Users;
+
+-- Re-insert admin user
+INSERT INTO public.Users (login_user, password_user, permission, created_at)
+VALUES ('admin', '0192023A7BFD334F03F55F72AA00BA7E', true, NOW());
+
+-- Re-insert sample inventory
+INSERT INTO public.Inventory (type_of, count_of, supplier, price, created_at)
+VALUES 
+  ('Laptop', 5, 'TechSupply Co', 50000, NOW()),
+  ('Mouse', 25, 'PeripheralStore', 500, NOW()),
+  ('Keyboard', 15, 'ElectroMart', 1500, NOW()),
+  ('Monitor', 8, 'DisplayPro', 15000, NOW()),
+  ('USB Cable', 100, 'CableMart', 100, NOW());
+
+If you want to delete everything and start fresh:
+
+-- Drop tables completely
+DROP TABLE IF EXISTS public.Inventory;
+DROP TABLE IF EXISTS public.Users;
+
+-- Then run the complete SQL script above
+
+================================================================================
+ADMIN USER DETAILS
+================================================================================
+
+Login Username: admin
+Login Password: admin123
+Password MD5 Hash: 0192023A7BFD334F03F55F72AA00BA7E
+Permission: true (Administrator)
+Created: NOW() (Current timestamp)
+
+This user has full access to:
+- Inventory management
+- User administration
+- Permissions control
+
+================================================================================
+DATABASE CONNECTION DETAILS
+================================================================================
+
+Supabase URL: https://tuqedvtzvpjszsogeamj.supabase.co
+API Endpoint: https://tuqedvtzvpjszsogeamj.supabase.co/rest/v1/
+Database Type: PostgreSQL
+
+Users Table Endpoint: /rest/v1/Users
+Inventory Table Endpoint: /rest/v1/Inventory
+
+Headers required for all API calls:
+- apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+- Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+- Content-Type: application/json
+
+================================================================================
+AFTER SETUP
+================================================================================
+
+1. Run the complete SQL script above
+2. Verify with SELECT statements
+3. Open your C# application
+4. Build and run
+5. Login with admin / admin123
+6. Test all functionality
+
+For detailed setup instructions, see: COMPLETE_SETUP_GUIDE.txt
+
+================================================================================

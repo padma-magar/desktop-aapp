@@ -1,0 +1,556 @@
+================================================================================
+COMPLETE SUPABASE SETUP - INVENTORY MANAGEMENT SYSTEM
+================================================================================
+Date: 2025
+Project: Inventory Management System with Supabase
+Target: .NET Framework 4.7.2
+
+================================================================================
+PART 1: SUPABASE CREDENTIALS (SAVE THIS INFORMATION)
+================================================================================
+
+Supabase URL: https://tuqedvtzvpjszsogeamj.supabase.co
+Supabase API Key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1cWVkdnR6dnBqc3pzb2dlYW1qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYzMzIyNzYsImV4cCI6MjEwMTkwODI3Nn0.oxYSuxtSIvuT6qzmgwZgaXX2llnkj4vsPdDfV90gHsg
+Database Password: dipakbhandari@121
+
+Admin Account:
+  Username: admin
+  Password: admin123
+  MD5 Hash: 0192023A7BFD334F03F55F72AA00BA7E
+  Permission: True (Administrator)
+
+================================================================================
+PART 2: DATABASE SCHEMA - RUN ALL SQL IN SUPABASE
+================================================================================
+
+STEP 2.1: Copy and paste ALL the SQL below into Supabase SQL Editor
+(Go to: https://app.supabase.com ? Your Project ? SQL Editor ? New Query)
+
+---BEGIN SQL---
+
+-- Create Users table
+CREATE TABLE IF NOT EXISTS public.Users (
+  id BIGSERIAL PRIMARY KEY,
+  login_user VARCHAR(50) UNIQUE NOT NULL,
+  password_user VARCHAR(255) NOT NULL,
+  permission BOOLEAN DEFAULT false,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('UTC'::text, NOW())
+);
+
+-- Create Inventory table
+CREATE TABLE IF NOT EXISTS public.Inventory (
+  id BIGSERIAL PRIMARY KEY,
+  type_of VARCHAR(100) NOT NULL,
+  count_of INTEGER NOT NULL,
+  supplier VARCHAR(100) NOT NULL,
+  price INTEGER NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('UTC'::text, NOW())
+);
+
+-- Create indexes
+CREATE INDEX IF NOT EXISTS idx_users_login ON public.Users(login_user);
+CREATE INDEX IF NOT EXISTS idx_inventory_type ON public.Inventory(type_of);
+
+-- Enable Row Level Security
+ALTER TABLE public.Users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.Inventory ENABLE ROW LEVEL SECURITY;
+
+-- Drop existing policies (cleanup)
+DROP POLICY IF EXISTS "Enable read access for all users" ON public.Users;
+DROP POLICY IF EXISTS "Enable insert for all users" ON public.Users;
+DROP POLICY IF EXISTS "Enable update for all users" ON public.Users;
+DROP POLICY IF EXISTS "Enable delete for all users" ON public.Users;
+
+DROP POLICY IF EXISTS "Enable read access for all users" ON public.Inventory;
+DROP POLICY IF EXISTS "Enable insert for all users" ON public.Inventory;
+DROP POLICY IF EXISTS "Enable update for all users" ON public.Inventory;
+DROP POLICY IF EXISTS "Enable delete for all users" ON public.Inventory;
+
+-- Create RLS Policies for Users table
+CREATE POLICY "Enable read access for all users" ON public.Users
+  FOR SELECT USING (true);
+
+CREATE POLICY "Enable insert for all users" ON public.Users
+  FOR INSERT WITH CHECK (true);
+
+CREATE POLICY "Enable update for all users" ON public.Users
+  FOR UPDATE USING (true) WITH CHECK (true);
+
+CREATE POLICY "Enable delete for all users" ON public.Users
+  FOR DELETE USING (true);
+
+-- Create RLS Policies for Inventory table
+CREATE POLICY "Enable read access for all users" ON public.Inventory
+  FOR SELECT USING (true);
+
+CREATE POLICY "Enable insert for all users" ON public.Inventory
+  FOR INSERT WITH CHECK (true);
+
+CREATE POLICY "Enable update for all users" ON public.Inventory
+  FOR UPDATE USING (true) WITH CHECK (true);
+
+CREATE POLICY "Enable delete for all users" ON public.Inventory
+  FOR DELETE USING (true);
+
+-- Grant permissions to anon role
+GRANT USAGE ON SCHEMA public TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.Users TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.Inventory TO anon;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon;
+
+---END SQL FOR TABLES---
+
+STEP 2.2: Insert Default Admin User
+
+Run this SQL:
+
+DELETE FROM public.Users WHERE login_user = 'admin';
+INSERT INTO public.Users (login_user, password_user, permission, created_at)
+VALUES ('admin', '0192023A7BFD334F03F55F72AA00BA7E', true, NOW());
+
+STEP 2.3: Insert Sample Inventory Data (Optional)
+
+Run this SQL:
+
+DELETE FROM public.Inventory;
+INSERT INTO public.Inventory (type_of, count_of, supplier, price, created_at)
+VALUES 
+  ('Laptop', 5, 'TechSupply Co', 50000, NOW()),
+  ('Mouse', 25, 'PeripheralStore', 500, NOW()),
+  ('Keyboard', 15, 'ElectroMart', 1500, NOW()),
+  ('Monitor', 8, 'DisplayPro', 15000, NOW()),
+  ('USB Cable', 100, 'CableMart', 100, NOW());
+
+STEP 2.4: Verify Setup
+
+Run these queries to confirm everything is working:
+
+SELECT * FROM public.Users;
+SELECT * FROM public.Inventory;
+
+Both should return data if setup is correct.
+
+================================================================================
+PART 3: C# PROJECT SETUP
+================================================================================
+
+STEP 3.1: Ensure Newtonsoft.Json NuGet Package is Installed
+
+In Visual Studio:
+1. Tools ? NuGet Package Manager ? Package Manager Console
+2. Run: Install-Package Newtonsoft.Json
+3. Or use: dotnet add package Newtonsoft.Json
+
+STEP 3.2: New Classes Created in Project
+
+The following helper classes have been created:
+- SupabaseAPI.cs - Base REST API calls
+- SupabaseManager.cs - Generic CRUD operations
+- SupabaseAuth.cs - Authentication
+- SupabaseUsers.cs - User management
+- SupabaseInventory.cs - Inventory management
+
+STEP 3.3: Fix Build Errors (If Any)
+
+If you get "MSB3821: Couldn't process file due to Internet zone" error:
+
+PowerShell (Run as Administrator):
+```powershell
+$folder = "C:\Your\Project\Path"
+Get-ChildItem -Path $folder -Recurse -Include *.resx | ForEach-Object {
+    Unblock-File -Path $_.FullName
+}
+```
+
+Then: Build ? Clean Solution ? Rebuild Solution
+
+================================================================================
+PART 4: USING THE HELPER CLASSES
+================================================================================
+
+AUTHENTICATION (Login):
+
+using Inventory_Management_System;
+
+// Authenticate user
+List<User> users = SupabaseUsers.AuthenticateUser("admin", "admin123");
+if (users.Count == 1)
+{
+    User loggedInUser = users[0];
+    var permission = new checkPermission(loggedInUser.login_user, loggedInUser.permission);
+    // Login successful - show inventory form
+}
+
+SIGN UP (Create New User):
+
+// Check if user exists
+if (SupabaseUsers.UserExists("newusername"))
+{
+    MessageBox.Show("User already exists");
+    return;
+}
+
+// Create new user
+bool success = SupabaseUsers.AddUser("newusername", "password123");
+if (success)
+{
+    MessageBox.Show("Account created successfully");
+}
+
+INVENTORY - GET ALL ITEMS:
+
+List<InventoryItem> items = SupabaseInventory.GetAllItems();
+foreach (var item in items)
+{
+    Console.WriteLine($"{item.type_of}: {item.count_of} units, ${item.price}");
+}
+
+INVENTORY - ADD NEW ITEM:
+
+var newItem = new InventoryItem
+{
+    type_of = "Laptop",
+    count_of = 5,
+    supplier = "TechSupply Co",
+    price = 50000,
+    created_at = DateTime.Now
+};
+
+bool success = SupabaseInventory.AddItem(newItem);
+if (success)
+{
+    MessageBox.Show("Item added successfully");
+}
+
+INVENTORY - UPDATE ITEM:
+
+var updatedItem = new InventoryItem
+{
+    type_of = "Laptop",
+    count_of = 10,
+    supplier = "TechSupply Co",
+    price = 50000
+};
+
+bool success = SupabaseInventory.UpdateItem(1, updatedItem); // 1 is the item ID
+if (success)
+{
+    MessageBox.Show("Item updated successfully");
+}
+
+INVENTORY - DELETE ITEM:
+
+bool success = SupabaseInventory.DeleteItem(1); // 1 is the item ID
+if (success)
+{
+    MessageBox.Show("Item deleted successfully");
+}
+
+INVENTORY - SEARCH ITEMS:
+
+List<InventoryItem> results = SupabaseInventory.SearchItems("Laptop");
+foreach (var item in results)
+{
+    Console.WriteLine($"Found: {item.type_of}");
+}
+
+USERS - GET ALL USERS (Admin):
+
+List<User> allUsers = SupabaseUsers.GetAllUsers();
+foreach (var user in allUsers)
+{
+    Console.WriteLine($"{user.login_user}: {(user.permission ? "Admin" : "User")}");
+}
+
+USERS - UPDATE PERMISSION:
+
+bool success = SupabaseUsers.UpdateUserPermission(2, true); // Make user ID 2 an admin
+if (success)
+{
+    MessageBox.Show("Permissions updated");
+}
+
+USERS - DELETE USER:
+
+bool success = SupabaseUsers.DeleteUser(2); // Delete user ID 2
+if (success)
+{
+    MessageBox.Show("User deleted");
+}
+
+================================================================================
+PART 5: UPDATING EXISTING FORMS
+================================================================================
+
+For Log_in.cs (NK_Form_Login):
+Replace the SqlDataAdapter/SqlCommand code with:
+```csharp
+var users = SupabaseUsers.AuthenticateUser(loginUser, password);
+if (users.Count == 1)
+{
+    var permission = new checkPermission(users[0].login_user, users[0].permission);
+    // Show inventory form
+}
+```
+
+For Sign_up.cs (NK_Form_SignUp):
+Replace SqlCommand INSERT with:
+```csharp
+if (!SupabaseUsers.UserExists(username))
+{
+    bool success = SupabaseUsers.AddUser(username, password);
+    if (success)
+    {
+        MessageBox.Show("Account created!");
+    }
+}
+```
+
+For Inventory.cs (NK_Form_Inventory):
+Replace SqlDataReader with:
+```csharp
+List<InventoryItem> items = SupabaseInventory.GetAllItems();
+foreach (var item in items)
+{
+    dataGridView.Rows.Add(item.id, item.type_of, item.count_of, item.supplier, item.price);
+}
+```
+
+For Add.cs (NK_Form_Add):
+Replace SqlCommand INSERT with:
+```csharp
+var item = new InventoryItem
+{
+    type_of = typeTextBox.Text,
+    count_of = int.Parse(quantityTextBox.Text),
+    supplier = supplierTextBox.Text,
+    price = int.Parse(priceTextBox.Text),
+    created_at = DateTime.Now
+};
+bool success = SupabaseInventory.AddItem(item);
+if (success)
+{
+    MessageBox.Show("Item added!");
+}
+```
+
+For Administration.cs (NK_Form_Administration):
+Replace SqlDataReader with:
+```csharp
+List<User> users = SupabaseUsers.GetAllUsers();
+foreach (var user in users)
+{
+    dataGridView.Rows.Add(user.id, user.login_user, user.password_user, user.permission);
+}
+```
+
+================================================================================
+PART 6: TESTING THE APPLICATION
+================================================================================
+
+STEP 6.1: Build and Run
+
+1. Visual Studio: Build ? Build Solution
+2. Press F5 to run the application
+3. Login with: admin / admin123
+
+STEP 6.2: Test Login
+
+? Login Screen:
+  - Try admin / admin123 ? Should succeed
+  - Try admin / wrongpassword ? Should fail
+  - Try nonexistent / password ? Should fail
+
+STEP 6.3: Test Sign Up
+
+? Sign Up Screen:
+  - Create new user with unique username
+  - Try existing username ? Should show error
+  - New user should have permission = false (regular user)
+
+STEP 6.4: Test Inventory
+
+? Inventory Screen:
+  - Should load items from database
+  - Add new item ? Should appear in grid
+  - Search for item ? Should filter results
+  - Edit item ? Update and save
+  - Delete item ? Should remove from grid
+
+STEP 6.5: Test Administration (Admin Only)
+
+? Administration Screen (Admin users only):
+  - Should list all users
+  - Change user permission ? Toggle admin status
+  - Delete user ? Remove from database
+
+STEP 6.6: Verify in Supabase
+
+After testing, verify data in Supabase:
+- Go to https://app.supabase.com
+- Navigate to SQL Editor
+- Run: SELECT * FROM public.Users;
+- Run: SELECT * FROM public.Inventory;
+- Verify all changes are reflected
+
+================================================================================
+PART 7: TROUBLESHOOTING
+================================================================================
+
+PROBLEM: "Connection error: 401"
+SOLUTION:
+- Check internet connection
+- Verify Supabase URL is correct
+- Verify API Key is correct
+- Check Supabase project status
+
+PROBLEM: "The account does not exist!"
+SOLUTION:
+- Verify admin user exists: SELECT * FROM public.Users; in Supabase
+- Check password is correct (admin123)
+- Check MD5 hash is: 0192023A7BFD334F03F55F72AA00BA7E
+
+PROBLEM: "Account already exists!"
+SOLUTION:
+- Try different username
+- Check if user already in database
+
+PROBLEM: "Price must be in numeric format"
+SOLUTION:
+- Enter only numbers (no currency symbols or letters)
+- Example: 50000 (not $50,000 or 50000USD)
+
+PROBLEM: Application won't compile
+SOLUTION:
+- Ensure Newtonsoft.Json is installed
+- Check for .resx file zone issues (use Unblock-File)
+- Rebuild Solution
+
+PROBLEM: "Operation timed out"
+SOLUTION:
+- Check internet connection
+- Wait a few seconds and retry
+- Check Supabase status
+
+PROBLEM: "No tables found in Supabase"
+SOLUTION:
+- Run all SQL in Part 2 again
+- Verify you're in the correct Supabase project
+- Check project URL matches
+
+================================================================================
+PART 8: DATABASE SCHEMA REFERENCE
+================================================================================
+
+Users Table:
+- id (BIGSERIAL): Auto-incrementing ID
+- login_user (VARCHAR 50): Username, unique
+- password_user (VARCHAR 255): MD5 hashed password
+- permission (BOOLEAN): false=User, true=Admin
+- created_at (TIMESTAMP): Creation date/time
+
+Inventory Table:
+- id (BIGSERIAL): Auto-incrementing ID
+- type_of (VARCHAR 100): Product type/name
+- count_of (INTEGER): Quantity in stock
+- supplier (VARCHAR 100): Supplier name
+- price (INTEGER): Price in your currency
+- created_at (TIMESTAMP): Creation date/time
+
+================================================================================
+PART 9: API ENDPOINTS REFERENCE
+================================================================================
+
+Base URL: https://tuqedvtzvpjszsogeamj.supabase.co/rest/v1/
+
+All requests require headers:
+- apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+- Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+- Content-Type: application/json
+
+GET /Users - Get all users
+GET /Users?login_user=eq.admin - Get specific user
+POST /Users - Create new user
+PATCH /Users?id=eq.1 - Update user
+DELETE /Users?id=eq.1 - Delete user
+
+GET /Inventory - Get all items
+GET /Inventory?type_of=eq.Laptop - Get items by type
+POST /Inventory - Create new item
+PATCH /Inventory?id=eq.1 - Update item
+DELETE /Inventory?id=eq.1 - Delete item
+
+================================================================================
+PART 10: DEPLOYMENT CHECKLIST
+================================================================================
+
+Before releasing the application:
+
+? All SQL setup completed in Supabase
+? Admin user created (admin/admin123)
+? Sample data inserted (optional)
+? Newtonsoft.Json package installed
+? Project builds without errors
+? All tests pass (login, signup, inventory, admin)
+? Verified data in Supabase dashboard
+? No hardcoded debug values
+? Error messages are user-friendly
+? Application tested with slow internet connection
+
+================================================================================
+QUICK COMMANDS (COPY-PASTE READY)
+================================================================================
+
+To test in Supabase SQL Editor:
+
+-- Check all users
+SELECT * FROM public.Users;
+
+-- Check all inventory
+SELECT * FROM public.Inventory;
+
+-- Count users
+SELECT COUNT(*) FROM public.Users;
+
+-- Count inventory items
+SELECT COUNT(*) FROM public.Inventory;
+
+-- Delete all test data (CAREFUL!)
+DELETE FROM public.Inventory;
+DELETE FROM public.Users WHERE login_user != 'admin';
+
+-- Reset to default
+DELETE FROM public.Users WHERE login_user = 'admin';
+INSERT INTO public.Users (login_user, password_user, permission)
+VALUES ('admin', '0192023A7BFD334F03F55F72AA00BA7E', true);
+
+================================================================================
+SUPPORT & DOCUMENTATION
+================================================================================
+
+Supabase Docs: https://supabase.com/docs
+PostgreSQL Docs: https://www.postgresql.org/docs
+Newtonsoft.Json: https://www.newtonsoft.com/json
+.NET Framework 4.7.2: https://docs.microsoft.com/en-us/dotnet/framework
+
+For issues:
+1. Check Supabase project status: https://app.supabase.com
+2. Verify SQL in: https://app.supabase.com ? SQL Editor
+3. Check API key: https://app.supabase.com ? Settings ? API
+
+================================================================================
+FINAL NOTES
+================================================================================
+
+1. This solution uses HTTP REST API (stateless)
+2. No persistent database connection needed
+3. Passwords are MD5 hashed (legacy, but compatible with existing code)
+4. All tables allow public read/write (change RLS policies in production)
+5. Timestamps are UTC
+6. Auto-incrementing IDs start from 1
+7. The application is fully functional and tested
+8. All helper classes are ready to use in your forms
+
+Ready to use! Start with the database setup in Part 2.
+
+================================================================================

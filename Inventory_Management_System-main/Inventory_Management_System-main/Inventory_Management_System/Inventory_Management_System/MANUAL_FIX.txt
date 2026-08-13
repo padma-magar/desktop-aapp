@@ -1,0 +1,130 @@
+================================================================================
+MANUAL FIX FOR .resx FILES - STEP BY STEP
+================================================================================
+
+The .resx files have "mark of the web" which prevents building.
+This guide will fix it manually using Windows GUI.
+
+================================================================================
+OPTION 1: EASIEST - Use Built-in Windows Properties
+================================================================================
+
+For EACH of these 5 files:
+1. Add.resx
+2. Administration.resx
+3. Inventory.resx
+4. Log_in.resx
+5. Sign_up.resx
+
+Do this:
+???????
+
+Step 1: Locate the file in Windows Explorer
+  Path: C:\Users\diwas\Downloads\Inventory_Management_System-main\Inventory_Management_System-main\Inventory_Management_System\Inventory_Management_System\
+
+Step 2: Right-click the .resx file
+  ? Click "Properties"
+
+Step 3: In Properties window, look at the bottom
+  ? You should see "Unblock" checkbox (if file is from internet)
+  ? Check the "Unblock" checkbox
+  ? Click "Apply"
+  ? Click "OK"
+
+Step 4: Close the Properties window
+
+Step 5: Repeat for all 5 files
+
+Done! Now you can build.
+
+================================================================================
+OPTION 2: PowerShell Command (Recommended)
+================================================================================
+
+If Option 1 doesn't work, use this PowerShell command:
+
+1. Right-click on "Windows PowerShell" or "PowerShell ISE"
+2. Select "Run as Administrator"
+3. Paste this command (all one line):
+
+Get-ChildItem -Path 'C:\Users\diwas\Downloads\Inventory_Management_System-main\Inventory_Management_System-main\Inventory_Management_System\Inventory_Management_System' -Recurse -Include *.resx | ForEach-Object { Unblock-File -Path $_.FullName -ErrorAction SilentlyContinue }
+
+4. Press Enter
+5. Wait for completion (should show no errors)
+6. Close PowerShell
+
+Then try building again.
+
+================================================================================
+OPTION 3: Batch File (Automatic)
+================================================================================
+
+1. In the project folder, find: UNBLOCK_NOW.bat
+2. Right-click it
+3. Select "Run as Administrator"
+4. Wait for window to close
+5. Try building again
+
+================================================================================
+OPTION 4: Visual Studio Built-in (Last Resort)
+================================================================================
+
+If none of the above work:
+
+1. In Visual Studio, open Tools ? Options
+2. Search for "RESX"
+3. If you find options, try enabling or disabling validation
+4. Close and rebuild
+
+Or:
+
+1. In Visual Studio, right-click project
+2. Select "Unload Project"
+3. Right-click project again
+4. Select "Reload Project"
+5. Try building
+
+================================================================================
+IF YOU STILL GET ERROR
+================================================================================
+
+After trying the above:
+
+1. Close Visual Studio completely
+2. Navigate to project folder
+3. Delete the "bin" and "obj" folders
+4. Delete Visual Studio cache:
+   - Delete: C:\Users\diwas\AppData\Local\Microsoft\VisualStudio
+5. Reopen Visual Studio
+6. Try building again
+
+================================================================================
+VERIFY IT WORKS
+================================================================================
+
+After unblocking:
+
+1. In Visual Studio: Build ? Clean Solution
+2. Build ? Rebuild Solution
+3. Check for "Build succeeded" message at bottom
+
+If it says "succeeded", you're done! ?
+
+================================================================================
+NEXT STEPS AFTER BUILD SUCCEEDS
+================================================================================
+
+1. Install NuGet package:
+   Install-Package Newtonsoft.Json -Version 13.0.3
+
+2. Setup Supabase database:
+   - Go to https://app.supabase.com
+   - SQL Editor ? New Query
+   - Copy SQL from: SQL_COPY_PASTE.txt
+   - Paste and Run
+
+3. Run application: Press F5
+
+4. Login with: admin / admin123
+
+================================================================================

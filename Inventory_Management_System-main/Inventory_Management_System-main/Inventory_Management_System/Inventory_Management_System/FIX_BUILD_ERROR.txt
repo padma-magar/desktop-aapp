@@ -1,0 +1,63 @@
+FIX BUILD ERROR - "MSB3821: Couldn't process file due to Internet or Restricted zone"
+=====================================================================================
+
+ISSUE:
+The .resx files are marked as coming from the Internet zone, which prevents building.
+
+SOLUTION 1: Remove Zone Identifier (Windows)
+=============================================
+
+PowerShell (Run as Administrator):
+```powershell
+$folder = "C:\Users\diwas\Downloads\Inventory_Management_System-main\Inventory_Management_System-main\Inventory_Management_System\Inventory_Management_System"
+Get-ChildItem -Path $folder -Recurse -Include *.resx | ForEach-Object {
+    Unblock-File -Path $_.FullName
+}
+```
+
+SOLUTION 2: Manual Unblock (GUI)
+================================
+
+For each .resx file:
+1. Right-click the file
+2. Click "Properties"
+3. Check "Unblock" checkbox if visible
+4. Click "Apply" then "OK"
+
+Files to unblock:
+- Add.resx
+- Administration.resx
+- Inventory.resx
+- Log_in.resx
+- Sign_up.resx
+
+SOLUTION 3: Clean and Rebuild
+==============================
+
+1. In Visual Studio: Build > Clean Solution
+2. Delete bin and obj folders manually
+3. Close Visual Studio
+4. Open project folder in File Explorer
+5. Find .resx files ? Right-click ? Properties ? Unblock
+6. Reopen Visual Studio
+7. Build > Rebuild Solution
+
+SOLUTION 4: Command Line (cmd)
+==============================
+
+Run as Administrator:
+```cmd
+cd C:\Users\diwas\Downloads\Inventory_Management_System-main\Inventory_Management_System-main\Inventory_Management_System\Inventory_Management_System
+for /r %%f in (*.resx) do (
+    powershell -Command "Unblock-File -Path '%%f'"
+)
+```
+
+AFTER FIXING:
+=============
+1. Clean Solution
+2. Rebuild Solution
+3. If still issues: Close Visual Studio, restart, and try again
+
+This is a common issue when downloading files from the internet in Windows.
+The zone identifier prevents execution/processing as a security measure.

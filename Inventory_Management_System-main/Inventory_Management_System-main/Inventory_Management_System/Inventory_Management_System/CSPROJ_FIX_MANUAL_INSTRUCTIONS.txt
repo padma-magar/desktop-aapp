@@ -1,0 +1,76 @@
+================================================================================
+CRITICAL: .CSPROJ COMPILATION ERROR - MANUAL FIX REQUIRED
+================================================================================
+
+ROOT CAUSE:
+The file Inventory_Management_System.csproj contains a broken <Compile> entry that
+references a non-existent, triply-nested file path:
+
+    Inventory_Management_System\Inventory_Management_System\Inventory_Management_System\Log_in.cs
+
+This causes the build to fail with:
+    error CS2001: Source file '...Log_in.cs' could not be found.
+
+SOLUTION:
+You MUST manually edit the .csproj file to remove this bad Compile entry.
+
+STEPS TO FIX:
+
+1. CLOSE the Inventory_Management_System project in Visual Studio
+   - File > Close Solution (do NOT save if prompted)
+
+2. OPEN the .csproj file in a text editor:
+   - Path: C:\Users\diwas\Downloads\Inventory_Management_System-main\Inventory_Management_System-main\Inventory_Management_System\Inventory_Management_System\Inventory_Management_System.csproj
+   - Right-click it > Open With > Notepad (or VSCode)
+
+3. FIND AND DELETE all these lines:
+   
+   <Compile Include="Inventory_Management_System\Inventory_Management_System\Inventory_Management_System\Log_in.cs" />
+   <Compile Include="Inventory_Management_System\Log_in.cs" />
+   <Compile Include="Inventory_Management_System\Inventory_Management_System\Log_in.cs" />
+   
+   (Delete ALL of these - they are duplicates/malformed entries)
+
+4. VERIFY these lines REMAIN in the file:
+   
+   <Compile Include="Log_in.Designer.cs" />
+   <Compile Include="NK_Form_Login.cs" />
+   
+   (These are the CORRECT entries - keep them)
+
+5. SAVE the .csproj file
+
+6. REOPEN the project in Visual Studio
+   - File > Open > Solution
+   - Select Inventory_Management_System.sln or .csproj
+
+7. REBUILD:
+   - Build > Clean Solution
+   - Build > Rebuild Solution
+
+EXPECTED RESULT:
+Build should complete successfully with 0 errors.
+
+================================================================================
+TECHNICAL DETAILS:
+================================================================================
+
+The problem is that someone accidentally added the project files to a nested
+folder structure, creating duplicate/malformed compile entries in the .csproj.
+
+The CORRECT structure is:
+  Inventory_Management_System\
+    ?? Log_in.cs (malformed - being replaced)
+    ?? Log_in.Designer.cs (CORRECT - keep)
+    ?? NK_Form_Login.cs (CORRECT - keep)
+    ?? Program.cs
+    ?? [other files...]
+
+The WRONG structure that's referenced in .csproj:
+  Inventory_Management_System\Inventory_Management_System\Inventory_Management_System\Log_in.cs (DELETE THIS REFERENCE)
+
+================================================================================
+
+If you need help, follow the steps above exactly. Do NOT skip any steps.
+The project will compile and run once these bad Compile entries are removed.
+

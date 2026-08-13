@@ -1,0 +1,166 @@
+QUICK REFERENCE - INVENTORY MANAGEMENT SYSTEM
+==============================================
+
+SUPABASE PROJECT
+================
+URL: https://tuqedvtzvpjszsogeamj.supabase.co
+API Key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1cWVkdnR6dnBqc3pzb2dlYW1qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYzMzIyNzYsImV4cCI6MjEwMTkwODI3Nn0.oxYSuxtSIvuT6qzmgwZgaXX2llnkj4vsPdDfV90gHsg
+Password: dipakbhandari@121
+
+DEFAULT ADMIN ACCOUNT
+=====================
+Username: admin
+Password: admin123
+Status: Administrator (can manage users)
+
+SQL SETUP - COPY ALL AND RUN IN SUPABASE SQL EDITOR
+====================================================
+
+CREATE TABLE IF NOT EXISTS public.Users (
+  id BIGSERIAL PRIMARY KEY,
+  login_user VARCHAR(50) UNIQUE NOT NULL,
+  password_user VARCHAR(255) NOT NULL,
+  permission BOOLEAN DEFAULT false,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('UTC'::text, NOW())
+);
+
+CREATE TABLE IF NOT EXISTS public.Inventory (
+  id BIGSERIAL PRIMARY KEY,
+  type_of VARCHAR(100) NOT NULL,
+  count_of INTEGER NOT NULL,
+  supplier VARCHAR(100) NOT NULL,
+  price INTEGER NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('UTC'::text, NOW())
+);
+
+CREATE INDEX idx_users_login ON public.Users(login_user);
+CREATE INDEX idx_inventory_type ON public.Inventory(type_of);
+
+ALTER TABLE public.Users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.Inventory ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Enable all" ON public.Users FOR SELECT USING (true);
+CREATE POLICY "Enable all" ON public.Users FOR INSERT WITH CHECK (true);
+CREATE POLICY "Enable all" ON public.Users FOR UPDATE USING (true) WITH CHECK (true);
+CREATE POLICY "Enable all" ON public.Users FOR DELETE USING (true);
+
+CREATE POLICY "Enable all" ON public.Inventory FOR SELECT USING (true);
+CREATE POLICY "Enable all" ON public.Inventory FOR INSERT WITH CHECK (true);
+CREATE POLICY "Enable all" ON public.Inventory FOR UPDATE USING (true) WITH CHECK (true);
+CREATE POLICY "Enable all" ON public.Inventory FOR DELETE USING (true);
+
+GRANT USAGE ON SCHEMA public TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.Users TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.Inventory TO anon;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon;
+
+INSERT INTO public.Users (login_user, password_user, permission, created_at)
+VALUES ('admin', '0192023A7BFD334F03F55F72AA00BA7E', true, NOW())
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.Inventory (type_of, count_of, supplier, price, created_at)
+VALUES 
+  ('Laptop', 5, 'TechSupply Co', 50000, NOW()),
+  ('Mouse', 25, 'PeripheralStore', 500, NOW()),
+  ('Keyboard', 15, 'ElectroMart', 1500, NOW()),
+  ('Monitor', 8, 'DisplayPro', 15000, NOW()),
+  ('USB Cable', 100, 'CableMart', 100, NOW())
+ON CONFLICT DO NOTHING;
+
+TEST SQL QUERIES IN SUPABASE
+=============================
+
+SELECT * FROM public.Users;
+SELECT * FROM public.Inventory;
+
+C# CLASSES CREATED
+===================
+1. SupabaseAPI.cs - Base API operations
+2. SupabaseManager.cs - Generic CRUD operations
+3. SupabaseAuth.cs - Authentication
+4. SupabaseUsers.cs - User management (GetAllUsers, AddUser, UpdateUserPermission, DeleteUser, UserExists, AuthenticateUser)
+5. SupabaseInventory.cs - Inventory management (GetAllItems, AddItem, UpdateItem, DeleteItem, SearchItems)
+
+USAGE IN CODE
+=============
+
+Login:
+  List<User> users = SupabaseUsers.AuthenticateUser("admin", "admin123");
+  if (users.Count == 1) { /* login successful */ }
+
+Create User:
+  bool success = SupabaseUsers.AddUser("newuser", "password123");
+
+Get All Users:
+  List<User> users = SupabaseUsers.GetAllUsers();
+
+Get All Inventory:
+  List<InventoryItem> items = SupabaseInventory.GetAllItems();
+
+Add Inventory Item:
+  var item = new InventoryItem { type_of = "Laptop", count_of = 5, supplier = "TechSupply", price = 50000 };
+  bool success = SupabaseInventory.AddItem(item);
+
+Update Inventory:
+  var item = new InventoryItem { type_of = "Laptop", count_of = 10, supplier = "TechSupply", price = 50000 };
+  bool success = SupabaseInventory.UpdateItem(1, item);
+
+Delete Inventory:
+  bool success = SupabaseInventory.DeleteItem(1);
+
+Search Inventory:
+  List<InventoryItem> results = SupabaseInventory.SearchItems("Laptop");
+
+Update User Permission:
+  bool success = SupabaseUsers.UpdateUserPermission(2, true);
+
+Delete User:
+  bool success = SupabaseUsers.DeleteUser(2);
+
+TESTING CHECKLIST
+=================
+? Verify Supabase project is active
+? Run all SQL setup commands
+? Verify Users table has admin account
+? Verify Inventory table has sample data
+? Build C# solution
+? Run application
+? Login with admin/admin123
+? Test inventory CRUD operations
+? Test user administration
+? Test search functionality
+
+COMMON ERRORS & FIXES
+=====================
+
+Error: "Connection error: 401"
+? Check API key and URL
+
+Error: "The account does not exist!"
+? Check if admin user exists: SELECT * FROM public.Users;
+
+Error: "Account already exists!"
+? Try signing up with different username
+
+Error: "Price must be in numeric format"
+? Enter only numbers for price
+
+Error: "Operation timed out"
+? Check internet connection
+? Check Supabase status
+
+FILES TO MODIFY FOR EXISTING FORMS
+===================================
+Log_in.cs - Replace SqlDataAdapter with SupabaseUsers.AuthenticateUser()
+Sign_up.cs - Replace SqlCommand with SupabaseUsers.AddUser()
+Inventory.cs - Replace SqlDataReader with SupabaseInventory.GetAllItems()
+Add.cs - Replace SqlCommand with SupabaseInventory.AddItem()
+Administration.cs - Replace SqlDataReader with SupabaseUsers.GetAllUsers()
+
+NOTES
+=====
+- All passwords are hashed with MD5
+- Admin user: username=admin, password=admin123 (MD5=0192023A7BFD334F03F55F72AA00BA7E)
+- Timestamps are automatically set to UTC
+- Row IDs are auto-incremented
+- Permission: false = Regular User, true = Administrator

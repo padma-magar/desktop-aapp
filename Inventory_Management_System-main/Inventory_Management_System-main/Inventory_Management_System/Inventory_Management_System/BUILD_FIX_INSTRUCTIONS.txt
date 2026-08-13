@@ -1,0 +1,128 @@
+================================================================================
+BUILD ERROR FIX - STEP BY STEP INSTRUCTIONS
+================================================================================
+
+CURRENT ERROR:
+  error CS2001: Source file '...Inventory_Management_System\Inventory_Management_System\Inventory_Management_System\Log_in.cs' could not be found.
+
+ROOT CAUSE:
+  The Inventory_Management_System.csproj file contains broken/duplicate Compile entries that reference:
+  1. Triply-nested file paths (e.g., Inventory_Management_System\Inventory_Management_System\Inventory_Management_System\Log_in.cs)
+  2. Malformed file names (e.g., ".cs" - just a dot and extension)
+  3. Old/obsolete Log_in.cs entries that conflict with the new NK_Form_Login.cs
+
+SOLUTION:
+  Use the automatic PowerShell script to fix the .csproj file.
+
+================================================================================
+QUICKEST FIX (RECOMMENDED):
+================================================================================
+
+1. CLOSE Visual Studio completely (File > Exit or Alt+F4)
+
+2. OPEN PowerShell as Administrator:
+   - Right-click PowerShell icon
+   - Select "Run as Administrator"
+
+3. RUN THIS SCRIPT:
+   
+   PS> cd "C:\Users\diwas\Downloads\Inventory_Management_System-main\Inventory_Management_System-main\Inventory_Management_System\Inventory_Management_System"
+   PS> .\FIX_CSPROJ_AUTO.ps1
+
+4. WAIT for the script to complete. You should see:
+   - "FOUND BAD ENTRY: ..."
+   - "Removed: ..."
+   - "CSPROJ file updated and saved!"
+   - A backup file will be created (Inventory_Management_System.csproj.backup)
+
+5. REOPEN Visual Studio:
+   - File > Open > Project/Solution
+   - Navigate to and select: Inventory_Management_System.sln or .csproj
+
+6. BUILD:
+   - Build > Clean Solution (wait for it to complete)
+   - Build > Rebuild Solution (wait for it to complete)
+
+7. VERIFY:
+   - Build Output should show: "Build succeeded"
+   - 0 errors
+   - 0 warnings (may have some, but 0 errors is what matters)
+
+================================================================================
+IF AUTOMATIC SCRIPT DOESN'T WORK:
+================================================================================
+
+MANUAL FIX:
+
+1. CLOSE Visual Studio
+
+2. OPEN the .csproj file with Notepad:
+   Path: C:\Users\diwas\Downloads\Inventory_Management_System-main\Inventory_Management_System-main\Inventory_Management_System\Inventory_Management_System\Inventory_Management_System.csproj
+   
+   Right-click it > Open with > Notepad
+
+3. SEARCH for all lines containing:
+   - "Inventory_Management_System\Inventory_Management_System\Inventory_Management_System\Log_in.cs"
+   - "Inventory_Management_System\Log_in.cs" (the root-level one with bad path nesting)
+   - ".cs" (if on its own line)
+
+4. DELETE THESE COMPLETE LINES:
+   
+   <Compile Include="Inventory_Management_System\Inventory_Management_System\Inventory_Management_System\Log_in.cs" />
+   <Compile Include="Inventory_Management_System\Inventory_Management_System\Log_in.cs" />
+   <Compile Include=".cs" />
+   
+   (Delete the ENTIRE line, including <Compile Include... and />)
+
+5. VERIFY THESE LINES EXIST (they should):
+   
+   <Compile Include="Log_in.Designer.cs" />
+   <Compile Include="NK_Form_Login.cs" />
+   <Compile Include="Program.cs" />
+   <Compile Include="Database.cs" />
+   <Compile Include="checkPermission.cs" />
+   <Compile Include="md5.cs" />
+   
+   These are at the root level (no folder prefixes) and are CORRECT.
+
+6. SAVE the file (Ctrl+S)
+
+7. CLOSE Notepad
+
+8. REOPEN Visual Studio and rebuild
+
+================================================================================
+FILES INVOLVED:
+================================================================================
+
+CORRECT FILES (KEEP THESE):
+  ? Inventory_Management_System\Log_in.Designer.cs
+  ? Inventory_Management_System\NK_Form_Login.cs
+  ? Inventory_Management_System\Program.cs
+  ? Inventory_Management_System\Database.cs
+  ? Inventory_Management_System\checkPermission.cs
+  ? Inventory_Management_System\md5.cs
+
+FILES WITH ISSUES (DELETE REFERENCES IN .CSPROJ):
+  ? Inventory_Management_System\Log_in.cs (malformed class definition)
+  ? Inventory_Management_System\Inventory_Management_System\Log_in.cs (wrong path)
+  ? Inventory_Management_System\Inventory_Management_System\Inventory_Management_System\Log_in.cs (wrong path)
+  ? Inventory_Management_System\Inventory_Management_System\Inventory_Management_System\Inventory_Management_System\Log_in.cs (wrong path)
+  ? Inventory_Management_System\.cs (malformed filename)
+
+================================================================================
+BACKUP:
+================================================================================
+
+Before running the fix script, a backup will be created:
+  Inventory_Management_System.csproj.backup
+
+If anything goes wrong, you can restore it:
+  1. Delete Inventory_Management_System.csproj
+  2. Rename Inventory_Management_System.csproj.backup to Inventory_Management_System.csproj
+  3. Reopen Visual Studio
+
+================================================================================
+
+After applying this fix, the project should compile successfully.
+
